@@ -1,0 +1,65 @@
+name: Auto Cleanup Old Releases & Artifacts
+
+on:
+  schedule:
+    # 매주 일요일 03:00 UTC (한국시간 낮 12:00) 자동 실행
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      keep_releases:
+        description: '유지할 최신 릴리즈 개수'
+        required: false
+        default: '2'
+      keep_artifact_days:
+        description: '유지할 아티팩트 일수'
+        required: false
+        default: '14'
+      dry_run:
+        description: '미리보기만 실행 (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prune old releases (keep latest N)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEEP_RELEASES: ${{ github.event.inputs.keep_releases || '2' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          echo "Keeping latest $KEEP_RELEASES published releases in ${{ github.repository }}"
+          OLD_IDS=$(gh api "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq "[.[] | select(.draft == false)] | sort_by(.published_at) | reverse | .[$KEEP_RELEASES:] | .[].id")
+          for ID in $OLD_IDS; do
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "[DRY-RUN] Would delete release ID: $ID"
+            else
+              echo "[DELETE] Release ID: $ID"
+              gh api -X DELETE "repos/${{ github.repository }}/releases/$ID"
+            fi
+          done
+
+      - name: Prune old Actions artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEEP_DAYS: ${{ github.event.inputs.keep_artifact_days || '14' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          CUTOFF=$(date -u -d "$KEEP_DAYS days ago" +"%Y-%m-%dT%H:%M:%SZ")
+          echo "Deleting artifacts older than $CUTOFF in ${{ github.repository }}"
+          OLD_ARTS=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.expired == false and .created_at < \"$CUTOFF\") | .id")
+          for ID in $OLD_ARTS; do
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "[DRY-RUN] Would delete artifact ID: $ID"
+            else
+              echo "[DELETE] Artifact ID: $ID"
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$ID"
+            fi
+          done
