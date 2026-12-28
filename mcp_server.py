@@ -13,6 +13,7 @@ import app_version_retention
 import backup_ledger
 import build_cache_scanner
 import generated_cleanup
+import github_storage
 import recovery_scan
 import space_watchdog
 import stale_offload
@@ -22,6 +23,15 @@ SERVER_INFO = {'name': 'space-steward', 'version': '1.0.0'}
 PROTOCOL_VERSION = '2024-11-05'
 
 TOOLS = [
+    {
+        'name': 'space_github_storage',
+        'description': 'Read one GitHub repository size and a bounded page of Actions artifacts. Requires authenticated GitHub CLI on the host. Never deletes anything.',
+        'inputSchema': {'type': 'object', 'properties': {
+            'repository': {'type': 'string', 'description': 'Exact owner/repository'},
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 30},
+        }, 'required': ['repository'], 'additionalProperties': False},
+        'annotations': {'readOnlyHint': True, 'destructiveHint': False},
+    },
     {
         'name': 'space_backup_ledger',
         'description': 'Read Space Keeper backup status, upload and SHA-256 read back one user-selected file, preview verified Trash candidates, or move a previously previewed plan to Finder Trash. Trash requires plan ID, exact manifest revision/hash and confirmed=true; arbitrary paths are never accepted for Trash.',
@@ -211,6 +221,8 @@ TOOLS = [
 
 
 def _call_tool(name, args):
+    if name == 'space_github_storage':
+        return github_storage.report(args['repository'], args.get('limit', 30))
     if name == 'space_backup_ledger':
         operation = args['operation']
         steward.STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -436,3 +448,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
