@@ -15,6 +15,7 @@ import format_backup
 import generated_cleanup
 import github_backup
 import recovery_scan
+import repo_migrate
 import space_auto_maintain
 import space_watchdog
 import steward
@@ -207,6 +208,17 @@ def _parser():
     )
     github_backup_plan.add_argument('root', help='검사할 폴더 경로 (읽기 전용)')
     github_backup_plan.add_argument('--json', action='store_true', help='전체 manifest와 blocker를 JSON으로 출력')
+    move = commands.add_parser(
+        'repo-migrate',
+        help='GitHub 저장소를 다른 계정으로 복사 (기본 미리보기, 원본 유지)',
+    )
+    move.add_argument('source', help='보내는 GitHub 계정')
+    move.add_argument('destination', help='받는 GitHub 계정')
+    move.add_argument('--apply', action='store_true', help='실제로 복사')
+    move.add_argument('--only', action='append', help='이 저장소만 (여러 번 가능)')
+    move.add_argument('--include-redirected', action='store_true', help='예전 이전 주소 이름도 새로 만듦')
+    move.add_argument('--allow-flagged', action='store_true', help='비밀값 의심 파일이 있어도 복사')
+    move.add_argument('--enable-actions', action='store_true', help='복사본의 Actions 를 켠 채로 둠')
     fmt = commands.add_parser(
         'format-backup',
         help='포맷 대비 백업→검증→보고서 (LLM 없음, 원본·백업 삭제 없음)',
@@ -254,6 +266,17 @@ def main(argv=None):
             for repo in result['repositories']:
                 print(f"{repo['repository']} head={repo['head'][:12]} bytes={repo['reachableBlobBytes']} blockers={','.join(repo['blockers'])}")
         return 0
+    if args.area == 'repo-migrate':
+        try:
+            result = repo_migrate.migrate(
+                args.source, args.destination, apply=args.apply, only=args.only,
+                include_redirected=args.include_redirected, allow_flagged=args.allow_flagged,
+                enable_actions=args.enable_actions)
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            _json({'status': 'blocked', 'detail': str(exc)})
+            return 2
+        _json(result)
+        return 1 if result['counts'].get('failed') else 0
     if args.area == 'format-backup':
         return format_backup.main(args.destination, samples=max(0, args.samples), dev=args.dev)
     if args.area == 'external-volume':
