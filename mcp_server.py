@@ -199,6 +199,18 @@ TOOLS = [
         },
     },
     {
+        'name': 'space_repo_migrate',
+        'description': 'Copy GitHub repositories from one of the user\'s accounts to another, originals untouched, with a checklist of what a git copy does not carry (secrets names, Pages, releases, D1/R2/KV data). apply=false is a preview; apply=true only after the user asked for the copy. Needs gh logged in to both accounts.',
+        'inputSchema': {
+            'type': 'object',
+            'properties': {'source': {'type': 'string'}, 'destination': {'type': 'string'},
+                           'only': {'type': 'array', 'items': {'type': 'string'}},
+                           'apply': {'type': 'boolean', 'default': False}},
+            'required': ['source', 'destination'],
+            'additionalProperties': False,
+        },
+    },
+    {
         'name': 'space_memory_relieve',
         'description': 'Free RAM before builds: unload idle Ollama models and gracefully quit allowlisted idle apps (Chrome, Cursor, Slack...). Protected apps (Xcode, Antigravity, Terminal, Delete Fix...) are never touched. apply=false is a dry run.',
         'inputSchema': {
@@ -250,6 +262,10 @@ def _call_tool(name, args):
     if name == 'space_backup_scope':
         import format_backup
         return format_backup.backup_scope(args.get('action', 'show'), args.get('path'))
+    if name == 'space_repo_migrate':
+        import repo_migrate
+        return repo_migrate.migrate(args['source'], args['destination'], only=args.get('only'),
+                                    apply=args.get('apply') is True)
     if name == 'space_memory_relieve':
         import memory_relief
         return memory_relief.relieve(apply=bool(args.get('apply', False)))

@@ -64,6 +64,19 @@ bash ~/Library/"Application Support"/SpaceKeeper/src/uninstall.sh
 Your settings, history and backup ledger in `~/Library/Application Support/SpaceSteward`
 are kept; add `--purge` to delete them too. Keychain items are not removed.
 
+## Move repositories to another GitHub account
+
+```bash
+gh auth login   # once for each account
+spacekeeper repo-migrate OLD NEW            # preview
+spacekeeper repo-migrate OLD NEW --apply    # copy; originals stay as they are
+```
+
+Copies branches and tags with the same visibility, and turns Actions off in new copies.
+It never force-pushes. Forks, files that look like secrets, and names that still redirect
+from an earlier transfer are skipped unless you say otherwise. The output lists what a git
+copy does not carry: secrets, Pages, releases, and Cloudflare D1/R2/KV data.
+
 ## Optional integrations
 
 Google Drive backup needs `rclone`. AI assessment needs your own ChatGPT sign-in.

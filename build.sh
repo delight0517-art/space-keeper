@@ -43,7 +43,7 @@ else
     /usr/bin/swiftc -parse-as-library "$SWIFT_OPT_LEVEL" -framework SwiftUI -framework AppKit -framework AVKit -framework CoreServices -framework FileProvider -framework Security -framework UserNotifications SpaceSteward.swift LiveAppearance.swift ChatGPTPlanAuth.swift UpdateLifecycle.swift BoundedProcess.swift SpaceKeeperSettingsStore.swift -o "$STAGING/Contents/MacOS/SpaceSteward"
 fi
 cp module-manifest.json "$STAGING/Contents/Resources/"
-cp steward.py backup_ledger.py github_backup.py generated_cleanup.py recovery_strategy.py verified_recovery.py codex_archive.py git_integration.py recovery_scan.py application_inventory.py space_watchdog.py analysis-schema.json "$STAGING/Contents/Resources/"
+cp steward.py backup_ledger.py github_backup.py generated_cleanup.py recovery_strategy.py verified_recovery.py codex_archive.py git_integration.py recovery_scan.py application_inventory.py space_watchdog.py repo_migrate.py analysis-schema.json "$STAGING/Contents/Resources/"
 mkdir -p "$STAGING/Contents/Resources/SpaceKeeper" "$STAGING/Contents/Resources/guard"
 cp guard/*.py "$STAGING/Contents/Resources/guard/"
 cp resources/SpaceKeeper/UninstallContract.json "$STAGING/Contents/Resources/SpaceKeeper/"
