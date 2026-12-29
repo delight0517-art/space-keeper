@@ -14,6 +14,7 @@ import external_volume_contract
 import format_backup
 import generated_cleanup
 import github_backup
+import mobile_report
 import recovery_scan
 import repo_migrate
 import space_auto_maintain
@@ -219,6 +220,7 @@ def _parser():
     move.add_argument('--include-redirected', action='store_true', help='예전 이전 주소 이름도 새로 만듦')
     move.add_argument('--allow-flagged', action='store_true', help='비밀값 의심 파일이 있어도 복사')
     move.add_argument('--enable-actions', action='store_true', help='복사본의 Actions 를 켠 채로 둠')
+    commands.add_parser('mobile-publish', help='휴대폰 화면용 저장 공간 요약을 내 Drive에 올리기 (파일 이름·경로 포함)')
     fmt = commands.add_parser(
         'format-backup',
         help='포맷 대비 백업→검증→보고서 (LLM 없음, 원본·백업 삭제 없음)',
@@ -277,6 +279,13 @@ def main(argv=None):
             return 2
         _json(result)
         return 1 if result['counts'].get('failed') else 0
+    if args.area == 'mobile-publish':
+        try:
+            _json(mobile_report.publish())
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            _json({'status': 'blocked', 'detail': str(exc)})
+            return 2
+        return 0
     if args.area == 'format-backup':
         return format_backup.main(args.destination, samples=max(0, args.samples), dev=args.dev)
     if args.area == 'external-volume':

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<base target="_blank">
+<style>
+  :root { color-scheme: light dark; --line: #8884; }
+  body { font: 16px/1.45 -apple-system, system-ui, sans-serif; margin: 0 auto; max-width: 640px; padding: 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 24px 0 8px; }
+  .muted { opacity: .65; font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row .main { flex: 1; min-width: 0; } .row a, .row .name { display: block; overflow-wrap: anywhere; color: inherit; }
+  button { font: inherit; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; }
+  progress { width: 100%; height: 14px; }
+  #error { color: #d33; }
+</style>
+</head>
+<body>
+<h1>Space Keeper</h1>
+<div id="status" class="muted">Drive를 읽는 중…</div>
+<div id="error" role="alert"></div>
+<button id="refresh">새로 고침</button>
+<div id="content"></div>
+<script>
+  var content = document.getElementById('content');
+
+  function el(tag, text, className) {
+    var node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function size(bytes) {
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0, n = Number(bytes) || 0;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    return n.toFixed(i < 2 ? 0 : 1) + ' ' + units[i];
+  }
+  function fail(error) {
+    document.getElementById('error').textContent = error.message || String(error);
+    document.getElementById('status').textContent = '';
+  }
+  function fileRow(file) {
+    var row = el('div', undefined, 'row'), main = el('div', undefined, 'main');
+    var name;
+    if (/^https:\/\//.test(file.link || '')) { name = el('a', file.name); name.href = file.link; }
+    else name = el('span', file.name, 'name');
+    main.append(name, el('div', size(file.bytes) + ' · ' + String(file.modifiedTime).slice(0, 10), 'muted'));
+    var button = el('button', '휴지통');
+    button.onclick = function () {
+      if (!confirm('"' + file.name + '" 파일을 Drive 휴지통으로 보낼까요? 30일 안에는 되살릴 수 있습니다.')) return;
+      button.disabled = true;
+      google.script.run
+        .withSuccessHandler(function () { button.textContent = '보냄'; })
+        .withFailureHandler(function (error) { button.disabled = false; fail(error); })
+        .trashFile(file.id, file.modifiedTime);
+    };
+    row.append(main, button);
+    return row;
+  }
+  function render(data) {
+    var q = data.quota;
+    document.getElementById('status').textContent =
+      size(q.usage) + (q.limit ? ' / ' + size(q.limit) : '') + ' 사용 · Drive 휴지통 ' + size(q.trash);
+    content.textContent = '';
+    if (q.limit) { var bar = el('progress'); bar.max = q.limit; bar.value = q.usage; content.append(bar); }
+
+    content.append(el('h2', '내 컴퓨터'));
+    if (!data.computers.length) content.append(el('div', '컴퓨터에서 spacekeeper mobile-publish 를 실행하면 여기에 보입니다.', 'muted'));
+    data.computers.forEach(function (pc) {
+      content.append(el('div', pc.computer + ' · 여유 ' + Number(pc.freeGB).toFixed(1) + ' GB / 목표 ' + Number(pc.goalGB).toFixed(0) + ' GB'));
+      content.append(el('div', '측정 ' + String(pc.capturedAt).slice(0, 16).replace('T', ' '), 'muted'));
+      (pc.largePaths || []).slice(0, 10).forEach(function (item) {
+        var row = el('div', undefined, 'row'), main = el('div', undefined, 'main');
+        main.append(el('span', item.path, 'name'), el('div', size(item.bytes) + ' · ' + item.reason, 'muted'));
+        row.append(main);
+        content.append(row);
+      });
+    });
+
+    content.append(el('h2', '똑같은 파일 ' + data.duplicates.length + '묶음'));
+    data.duplicates.forEach(function (group) {
+      content.append(el('div', size(group[0].bytes) + ' × ' + group.length + '개', 'muted'));
+      group.forEach(function (file) { content.append(fileRow(file)); });
+    });
+
+    content.append(el('h2', '큰 파일'));
+    if (data.partial) content.append(el('div', '가장 큰 ' + data.scanned + '개 안에서 찾았습니다.', 'muted'));
+    data.largest.forEach(function (file) { content.append(fileRow(file)); });
+  }
+  function load() {
+    document.getElementById('error').textContent = '';
+    document.getElementById('status').textContent = 'Drive를 읽는 중…';
+    google.script.run.withSuccessHandler(render).withFailureHandler(fail).getOverview();
+  }
+  document.getElementById('refresh').onclick = load;
+  load();
+</script>
+</body>
+</html>

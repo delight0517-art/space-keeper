@@ -77,6 +77,24 @@ It never force-pushes. Forks, files that look like secrets, and names that still
 from an earlier transfer are skipped unless you say otherwise. The output lists what a git
 copy does not carry: secrets, Pages, releases, and Cloudflare D1/R2/KV data.
 
+## Phone and Google Drive (web)
+
+A phone cannot scan or clean a computer's disk. What works on a phone is a small web page in
+your own Google account that shows Drive usage, the largest and duplicate files, and moves one
+file at a time to the Drive trash after you confirm. It runs on Google Apps Script:
+
+1. Open <https://script.google.com> and create a new project.
+2. Replace `Code.gs`, add an HTML file named `Index`, and paste the two files from `mobile/`.
+3. In Project Settings, show `appsscript.json` and replace it with `mobile/appsscript.json`.
+4. Deploy > New deployment > Web app (execute as you, access: only you), then authorize it.
+5. Open the web app URL on your phone and add it to the Home Screen.
+
+The page asks for full Drive access, because it lists your files and can trash them.
+
+To also see a Mac's free space and large folders there, run `spacekeeper mobile-publish` on it.
+This uploads one JSON file (computer name, free space, folder paths) to `Space Keeper Mobile/`
+in your Drive, using the Drive connection you set up for backups.
+
 ## Optional integrations
 
 Google Drive backup needs `rclone`. AI assessment needs your own ChatGPT sign-in.
