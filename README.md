@@ -70,6 +70,7 @@ are kept; add `--purge` to delete them too. Keychain items are not removed.
 gh auth login   # once for each account
 spacekeeper repo-migrate OLD NEW            # preview
 spacekeeper repo-migrate OLD NEW --apply    # copy; originals stay as they are
+bash migrate.sh OLD NEW                     # no install needed (e.g. in Codespaces)
 ```
 
 Copies branches and tags with the same visibility, and turns Actions off in new copies.
